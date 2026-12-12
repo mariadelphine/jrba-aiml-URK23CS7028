@@ -37,3 +37,16 @@ def test_scaler_fits_only_training_data():
     )
 
     assert scaler.mean_[0] == pytest.approx(X_train.mean())
+
+
+
+def test_confusion_counts_fp_fn():
+    y_true = [1, 1, 1, 0, 0, 0]
+    y_pred = [1, 0, 0, 1, 0, 0]
+
+    tn, fp, fn, tp = ml_utils.confusion_counts(y_true, y_pred)
+
+    assert tn == 2
+    assert fp == 1
+    assert fn == 2
+    assert tp == 1

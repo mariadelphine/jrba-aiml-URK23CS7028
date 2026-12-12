@@ -33,7 +33,6 @@ def apply_threshold(probabilities, threshold=0.5):
     """Return 1 when the churn probability is AT LEAST the threshold, else 0."""
     return [1 if p >= threshold else 0 for p in probabilities]
 
-
 def confusion_counts(y_true, y_pred):
     """Return (tn, fp, fn, tp) for 0/1 labels."""
     tn = fp = fn = tp = 0
@@ -43,9 +42,9 @@ def confusion_counts(y_true, y_pred):
             tp += 1
         elif actual == 0 and predicted == 0:
             tn += 1
-        elif actual == 1 and predicted == 0:
+        elif actual == 0 and predicted == 1:
             fp += 1
-        else:
+        elif actual == 1 and predicted == 0:
             fn += 1
 
     return tn, fp, fn, tp
