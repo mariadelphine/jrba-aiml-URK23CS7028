@@ -19,3 +19,7 @@ def test_clean_customers_row_count(customers):
 
 def test_threshold_equal_counts_as_churn():
     assert ml_utils.apply_threshold([0.5]) == [1]
+
+
+def test_encode_labels_normalizes_case_and_spaces():
+    assert ml_utils.encode_labels(["Yes", " no ", "YES"]) == [1, 0, 1]
