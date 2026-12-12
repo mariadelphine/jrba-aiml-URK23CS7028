@@ -61,3 +61,7 @@ def test_precision_recall_zero_division():
 
     assert precision == 0.0
     assert recall == 0.0
+
+
+def test_f1_uses_harmonic_mean():
+    assert ml_utils.f1(0.8, 0.4) == 0.533
