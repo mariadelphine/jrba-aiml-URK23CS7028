@@ -50,3 +50,14 @@ def test_confusion_counts_fp_fn():
     assert fp == 1
     assert fn == 2
     assert tp == 1
+
+
+
+def test_precision_recall_zero_division():
+    y_true = [0, 0, 0]
+    y_pred = [0, 0, 0]
+
+    precision, recall = ml_utils.precision_recall(y_true, y_pred)
+
+    assert precision == 0.0
+    assert recall == 0.0
