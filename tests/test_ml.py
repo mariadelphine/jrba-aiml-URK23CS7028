@@ -1,4 +1,5 @@
-
+import numpy as np
+from sklearn.model_selection import train_test_split
 import pandas as pd
 import pytest
 
@@ -23,3 +24,16 @@ def test_threshold_equal_counts_as_churn():
 
 def test_encode_labels_normalizes_case_and_spaces():
     assert ml_utils.encode_labels(["Yes", " no ", "YES"]) == [1, 0, 1]
+
+
+def test_scaler_fits_only_training_data():
+    X = np.array([[1], [2], [3], [4], [100], [6], [7], [8]])
+    y = [0, 0, 0, 0, 1, 1, 1, 1]
+
+    _, _, _, _, scaler = ml_utils.split_and_scale(X, y)
+
+    X_train, _, _, _ = train_test_split(
+        X, y, test_size=0.25, random_state=42, stratify=y
+    )
+
+    assert scaler.mean_[0] == pytest.approx(X_train.mean())
