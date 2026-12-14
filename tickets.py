@@ -1,0 +1,147 @@
+
+# AI-assisted (ChatGPT). Verified against JRBA Task 3 requirements.
+
+import re
+import sys
+import pandas as pd
+
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.pipeline import Pipeline
+from sklearn.metrics import accuracy_score, f1_score
+
+
+CATEGORIES = [
+    "billing",
+    "installation",
+    "no_connection",
+    "slow_speed",
+]
+
+
+# Clean ticket text.
+def clean_text(text):
+    text = str(text).lower()
+    text = re.sub(r"[^a-z0-9 ]", " ", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
+# Build TF-IDF and Naive Bayes model.
+def build_text_model():
+    return Pipeline([
+        (
+            "tfidf",
+            TfidfVectorizer(
+                preprocessor=clean_text,
+                ngram_range=(1, 2),
+            ),
+        ),
+        (
+            "nb",
+            MultinomialNB(alpha=0.1),
+        ),
+    ])
+
+# AI-assisted (ChatGPT). Verified against JRBA Task 3 requirements.
+
+def train_and_evaluate(tickets):
+    X = tickets["text"]
+    y = tickets["category"]
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X,
+        y,
+        test_size=0.25,
+        stratify=y,
+        random_state=42,
+    )
+
+    model = build_text_model()
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_test)
+
+    metrics = {
+        "accuracy": round(
+            accuracy_score(y_test, predictions), 3
+        ),
+        "macro_f1": round(
+            f1_score(y_test, predictions, average="macro"), 3
+        ),
+    }
+
+    return model, metrics, X_test, y_test
+
+# AI-assisted (ChatGPT). Verified against JRBA Task 3 requirements.
+
+def top_words(model, n=5):
+    vectorizer = model.named_steps["tfidf"]
+    classifier = model.named_steps["nb"]
+
+    words = vectorizer.get_feature_names_out()
+    results = {}
+
+    for index, category in enumerate(classifier.classes_):
+        scores = classifier.feature_log_prob_[index]
+
+        ranked = sorted(
+            zip(words, scores),
+            key=lambda item: (-item[1], item[0]),
+        )
+
+        results[category] = [
+            word for word, score in ranked[:n]
+        ]
+
+    return results
+
+# AI-assisted (ChatGPT). Verified against JRBA Task 3 requirements.
+
+def predict_ticket(model, text, threshold=0.5):
+    probabilities = model.predict_proba([text])[0]
+
+    best_index = probabilities.argmax()
+    category = model.classes_[best_index]
+    probability = round(float(probabilities[best_index]), 2)
+
+    if probability < threshold:
+        return "needs_human", probability
+
+    return category, probability
+
+# AI-assisted (ChatGPT). Verified against JRBA Task 3 requirements.
+
+def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+
+    if not argv:
+        print(
+            'Usage: python tickets.py "your support ticket text"',
+            file=sys.stderr,
+        )
+        return 1
+
+    tickets = pd.read_csv("data/tickets.csv")
+
+    model = build_text_model()
+    model.fit(tickets["text"], tickets["category"])
+
+    text = " ".join(argv)
+    category, probability = predict_ticket(model, text)
+
+    if category == "needs_human":
+        print(
+            f"needs_human ({probability:.2f}) - "
+            "send to a support agent"
+        )
+    else:
+        print(f"{category} ({probability:.2f})")
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
